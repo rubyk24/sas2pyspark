@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAS to PySpark, proven row by row</title>
+<meta name="description" content="SAS programs converted to PySpark. Both versions run on the same difficult data, and every row has to match.">
+<style>
+:root{color-scheme:light;--page:#f6f7f9;--surface:#fff;--ink:#191919;--soft:#5d6067;--line:#e2e4e8;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#8e44e0;--quiet:#c9ccd3;--good:#00762a;--bad:#b3261e;--focus:#257de0;--wash:#eef4fc;--code:#fafbfc;--mark:#fff4e5;--kw:#1a5fb4;--str:#00664a;--num:#8a3ffc;--com:#6b7078;--gone:#fdecea;--come:#e8f6ef}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#111214;--surface:#191919;--ink:#efefef;--soft:#a2a5ab;--line:#2f3136;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#a56bea;--quiet:#4a4d54;--good:#3fc463;--bad:#ff8a80;--focus:#6aaeff;--wash:#1b2533;--code:#151617;--mark:#33291a;--kw:#7ab4ff;--str:#5ed1a7;--num:#c39bff;--com:#8b9098;--gone:#3a1f1d;--come:#16302a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:40px 24px 64px}
+a{color:inherit;text-decoration-color:var(--s1);text-underline-offset:3px}
+h1{font-size:clamp(28px,4.4vw,46px);line-height:1.12;letter-spacing:-.022em;margin:0 0 14px;max-width:20ch;text-wrap:balance}
+h2{font-size:21px;line-height:1.3;margin:0 0 4px;letter-spacing:-.01em}h3{font-size:14px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:72ch}.soft{color:var(--soft)}.lead{font-size:18px;max-width:64ch}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px;margin-top:20px}
+.figures{display:flex;flex-wrap:wrap;gap:12px 44px;margin:26px 0 8px}.figures b{display:block;font-size:30px;line-height:1.15;letter-spacing:-.02em}.figures span{color:var(--soft);font-size:14px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 20px}
+button{font:inherit;font-size:14px;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;padding:7px 12px;min-height:36px;cursor:pointer}
+button:hover{background:var(--wash)}button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sides{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}.sides>div{min-width:0}#try .sides{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:620px;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:12px 0;tab-size:2}
+pre code{display:block;width:max-content;min-width:100%}pre .l{display:block;padding:0 14px;min-height:1.55em;white-space:pre}pre .l.hot{background:var(--mark)}
+.k{color:var(--kw)}.s{color:var(--str)}.n{color:var(--num)}.c{color:var(--com)}.w{color:var(--ink);font-weight:600}
+.why{border-left:3px solid var(--s2);padding:2px 0 2px 14px;margin:0 0 18px}
+.scroll{overflow-x:auto;margin:0 0 16px}table{border-collapse:collapse;font-size:14px}th,td{padding:5px 16px 5px 0;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th{color:var(--soft);font-weight:500}
+.sas .differs{background:var(--come)}.spark .differs{background:var(--gone)}.sas td:first-child,.spark td:first-child{padding-left:8px}.sas th:first-child,.spark th:first-child{padding-left:8px}
+.proof{display:flex;gap:10px;align-items:flex-start;margin:18px 0 0;font-size:15px}.proof svg{width:20px;height:20px;flex:none;margin-top:2px;fill:none;stroke-width:2;stroke:var(--good)}.proof.no svg{stroke:var(--bad)}
+.notes{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px}.notes li{display:grid;grid-template-columns:62px 1fr;gap:10px}.notes span{color:var(--soft);font-variant-numeric:tabular-nums}
+.tags{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 18px;font-size:14px;color:var(--soft)}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px 32px;margin-top:18px}.kinds p{margin:0;font-size:15px}.kinds b{display:block}.kinds i{font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums}
+.split{display:flex;gap:2px;height:22px;margin-top:18px;border-radius:4px;overflow:hidden}.split i{min-width:3px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px}
+details{margin-top:18px}summary{cursor:pointer;color:var(--soft);font-size:15px;margin-bottom:10px}
+ul.plain{padding-left:18px;margin:0;max-width:76ch}ul.plain li{margin:6px 0}
+footer{margin-top:28px;color:var(--soft);font-size:14px}
+@media(max-width:900px){.sides,#try .sides{grid-template-columns:minmax(0,1fr)}main{padding:28px 14px 48px}section{padding:18px 14px}pre{max-height:460px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>SAS programs in PySpark, proven row by row</h1>
+<p class="lead">Every program runs twice on the same difficult data: the original in a small SAS engine, the conversion in Spark. Every row has to match.</p>
+<div class="figures" id="figures"></div>
+</header>
+
+<section id="tries" hidden>
+<h2>A quick conversion looks right</h2>
+<p class="soft">These are the usual ways to rewrite the same programs by hand. Each one runs, and each one is wrong. The prover cuts its test data down until only the rows remain that show the mistake.</p>
+<div class="pick" id="trypick" role="group" aria-label="Quick conversions"></div>
+<div id="try"></div>
+</section>
+
+<section>
+<h2>The converted programs</h2>
+<p class="soft">Choose one. The original statements stay above the code they became, and marked lines are the ones where SAS and Spark think differently.</p>
+<div class="pick" id="pick" role="group" aria-label="Programs"></div>
+<div id="program"></div>
+</section>
+
+<section>
+<h2>The simplest translation that keeps the meaning</h2>
+<p class="soft">A DATA step reads like a loop over rows. Whether it has to be one is a question of what is carried from row to row.</p>
+<div class="split" id="split" role="img"></div>
+<div class="kinds" id="kinds"></div>
+</section>
+
+<section>
+<h2>What the proof does not say</h2>
+<ul class="plain">
+<li>The reference engine follows the SAS documentation. It has not been compared with a licensed SAS, so a rule that is misread there would be missed.</li>
+<li>Both sides share one parser. A statement that is read wrongly is wrong twice, and the two would still agree. The parser has its own tests for that reason.</li>
+<li>Random data can miss a case. The data is built around the values a program compares with, which finds most mistakes quickly, but it is a test and no mathematical proof.</li>
+</ul>
+</section>
+<footer><p>Made with <a href="https://github.com/rubyk24/sas2pyspark">sas2pyspark</a>. All data on this page is invented.</p></footer>
+</main>
+<script>
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id), n = x => x.toLocaleString('en-US');
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids); return e; };
+const SAS = /(\/\*[\s\S]*?\*\/|^\s*\*[^;]*;)|('(?:[^']|'')*'d?|"(?:[^"]|"")*")|(%\w+|&\w+\.?)|\b(\d+(?:\.\d+)?)\b|\b(data|set|merge|by|if|then|else|do|end|to|run|quit|proc|sort|means|sql|format|transpose|retain|keep|drop|output|delete|where|array|length|in|and|or|not|ne|create|table|as|select|from|left|join|on|group|order|having|case|when|otherwise|distinct|value|class|var|while|out|nodupkey|descending|other)\b/gim;
+const PY = /("""[\s\S]*?"""|#[^\n]*)|("(?:[^"\\\n]|\\.)*")|()\b(\d+(?:\.\d+)?)\b|\b(def|return|from|import|for|in|if|else|not|and|or|None|True|False|raise|as)\b/g;
+function paint(text, rule, hot = new Set()) {
+  const code = el('code'); let line = el('span', { className: 'l' }), at = 1, i = 0;
+  const put = (t, cls) => t.split('\n').forEach((part, k) => { if (k) { code.append(line); at++; line = el('span', { className: 'l' }); } if (hot.has(at)) line.classList.add('hot'); if (part) line.append(cls ? el('span', { className: cls, textContent: part }) : part); });
+  for (const m of text.matchAll(rule)) {
+    put(text.slice(i, m.index)); i = m.index + m[0].length;
+    put(m[0], m[1] ? (/^#\s+!/.test(m[1]) ? 'w' : 'c') : m[2] ? 's' : m[3] ? 'n' : m[4] ? 'n' : m[5] ? 'k' : '');
+  }
+  put(text.slice(i)); code.append(line);
+  if (rule === PY) for (const l of code.children) if (/^\s*#\s+! /.test(l.textContent)) l.classList.add('hot');
+  return el('pre', { tabIndex: 0 }, code);
+}
+const grid = (columns, rows, cls = '') => el('div', { className: 'scroll' }, el('table', { className: cls }, el('thead', {}, el('tr', {}, ...columns.map(c => el('th', { textContent: c, scope: 'col' })))), el('tbody', {}, ...rows.map(r => el('tr', { className: r.differs ? 'differs' : '' }, ...r.cells.map(v => el('td', { textContent: v })))))));
+function shown(d) {
+  const box = el('div');
+  for (const t of d.inputs) box.append(el('h3', { textContent: t.rows.length ? `Input ${t.name}` : `Input ${t.name}: no rows` }), ...(t.rows.length ? [grid(t.columns, t.rows)] : []));
+  if (d.error) { box.append(el('h3', { textContent: 'Spark stops with an error' }), el('p', { textContent: d.error })); return box; }
+  for (const [who, rows, cls] of [['SAS', d.sas, 'sas'], ['Spark', d.spark, 'spark']])
+    box.append(el('h3', { textContent: rows.length ? `${who} makes ${d.table}` : `${who} makes no rows` }), ...(rows.length ? [grid(d.columns, rows, cls)] : []));
+  return box;
+}
+function chooser(box, items, label, show) {
+  const buttons = items.map(item => el('button', { type: 'button', textContent: label(item), onclick() { for (const b of buttons) b.setAttribute('aria-pressed', b === this); show(item); } }));
+  $(box).append(...buttons); return i => buttons[i].click();
+}
+const P = D.programs, tries = P.filter(p => p.other);
+const nice = name => name.replaceAll('_', ' ');
+const sum = f => P.reduce((a, p) => a + f(p), 0);
+const facts = [[P.length, 'programs'], [sum(p => p.steps.length), 'steps converted'], [sum(p => p.trials), 'data sets run through both'], [sum(p => p.rows), 'result rows compared'], [sum(p => p.holds ? 0 : 1), 'differences left']];
+$('figures').append(...facts.map(([v, t]) => el('div', {}, el('b', { textContent: n(v) }), el('span', { textContent: t }))));
+
+if (tries.length) {
+  $('tries').hidden = false;
+  chooser('trypick', tries, p => nice(p.name), p => $('try').replaceChildren(
+    el('p', { className: 'why', textContent: p.other.why }),
+    el('div', { className: 'sides' }, el('div', {}, shown(p.other.difference)), el('div', {}, el('h3', { textContent: 'The quick conversion' }), paint(p.other.code, PY)))))(Math.max(0, tries.findIndex(p => p.name === 'side_by_side')));
+}
+const sign = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 20 20'); s.setAttribute('aria-hidden', 'true'); const q = document.createElementNS('http://www.w3.org/2000/svg', 'path'); q.setAttribute('d', d); s.append(q); return s; };
+function tell(p) {
+  const kinds = [...new Set(p.steps)].map(k => D.how[k]);
+  const text = p.difference ? 'The two versions differ:' : p.holds ? `The same result on ${n(p.trials)} data sets. ${n(p.rows)} result rows compared, no difference.` + (p.open ? ` ${p.open} step is still open.` : '') : 'Nothing could be compared.';
+  const hot = p.macros ? new Set() : new Set(p.notes.map(x => x[0] - p.skipped));
+  $('program').replaceChildren(
+    el('p', { textContent: p.what }), ...(p.watch ? [el('p', { className: 'why', textContent: p.watch })] : []),
+    el('div', { className: 'tags' }, ...kinds.map(k => el('span', { textContent: k }))),
+    el('div', { className: 'sides' }, el('div', {}, el('h3', { textContent: `${p.name}.sas` }), paint(p.sas, SAS, hot)), el('div', {}, el('h3', { textContent: `${p.name}.py` }), paint(p.spark, PY))),
+    el('p', { className: 'proof' + (p.holds ? '' : ' no') }, sign(p.holds ? 'M4 10.5l4 4 8-9' : 'M5 5l10 10M15 5L5 15'), el('span', { textContent: text })),
+    ...(p.difference ? [shown(p.difference)] : []),
+    ...(p.notes.length ? [el('details', {}, el('summary', { textContent: `What to watch out for (${p.notes.length})` }), el('ul', { className: 'notes' }, ...p.notes.map(([line, t]) => el('li', {}, el('span', { textContent: p.macros ? '' : `line ${line}` }), t))))] : []));
+}
+chooser('pick', P, p => nice(p.name), tell)(Math.max(0, P.findIndex(p => p.name === 'coverage_periods')));
+
+const KINDS = [
+  ['columns', 'var(--s1)', 'Nothing is carried from the row before. Every statement becomes an expression over the columns.'],
+  ['join', 'var(--s3)', 'A MERGE where only one side can repeat a key is a join. The program itself shows when that is so.'],
+  ['windows', 'var(--s2)', 'Running totals, the last known value, LAG: carried values that a window function can express.'],
+  ['fold', 'var(--s4)', 'The rest, such as a deductible that depends on every bill before. The rows of a group are folded into one state, still inside Spark.'],
+  ['summary', 'var(--quiet)', 'PROC MEANS and PROC SQL, with the SAS rules for missing values and empty keys written out.'],
+  ['given', 'var(--ink)', 'What the rules leave open, for example DO WHILE and PROC TRANSPOSE. A person or an AI agent writes the step, and it has to pass the same proof.']];
+const all = P.flatMap(p => p.steps).map(k => k === 'sql' ? 'summary' : k === 'open' ? 'given' : k), counts = KINDS.map(([k]) => all.filter(x => x === k).length);
+$('split').setAttribute('aria-label', KINDS.map(([k], i) => `${k}: ${counts[i]} steps`).join(', '));
+KINDS.forEach(([k, color, text], i) => {
+  const bar = el('i'); bar.style.cssText = `flex:${counts[i]} 0 0;background:${color}`; if (counts[i]) $('split').append(bar);
+  const dot = el('span', { className: 'dot' }); dot.style.background = color;
+  const title = { summary: 'Group, total and SQL', given: 'Written by hand or by the agent' }[k] || D.how[k];
+  $('kinds').append(el('p', {}, el('b', {}, dot, title + ' ', el('i', { textContent: counts[i] })), text));
+});
+</script>
+</body>
+</html>
