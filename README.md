@@ -67,19 +67,19 @@ One function per step, the original statement above each line, and a `!` where S
 ## How it works
 
 ```mermaid
-flowchart LR
-  P[SAS program] --> M[macro step] --> T[one tree]
-  T --> A{what is carried<br>from row to row?}
-  A -- nothing --> C1[columns, joins]
-  A -- a total, the last value --> C2[window functions]
-  A -- anything else --> C3[fold over the rows<br>of a group]
-  A -- the rules give up --> G[Claude or a person]
-  T --> E[reference engine<br>row by row, plain Python]
-  C1 & C2 & C3 & G --> S[the same data<br>in Spark]
-  D[data around the values<br>the program compares with] --> E & S
-  E & S --> V{every row<br>the same?}
-  V -- no --> X[smallest input<br>that shows it]
-  X -.-> G
+flowchart TB
+  P[SAS program] --> T[macro step and parser]
+  T --> Q{what is carried<br>from row to row?}
+  Q -- nothing --> A[columns or a join]
+  Q -- "a total, the last value" --> B[window function]
+  Q -- anything else --> C[fold over the rows<br>of a group]
+  Q -- the rules give up --> D[Claude or a person]
+  A & B & C & D --> S[[the conversion, in Spark]]
+  T --> E[[the original, in a small<br>SAS engine in plain Python]]
+  X[(data around the values<br>the program compares with)] --> S & E
+  S & E --> V{every row<br>the same?}
+  V -- no --> Z[the smallest input<br>that shows it]
+  Z -.-> D
 ```
 
 - [How a DATA step becomes Spark](docs/how-it-decides.md): why `RETAIN` does not have to mean "row by row", and what happens when it does.
